@@ -1,0 +1,43 @@
+name: Маратик
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Перезапуск каждые 4 часа: одно задание GitHub Actions живёт не дольше 6 часов.
+    # GitHub может запускать расписание с небольшой задержкой.
+    - cron: "0 */4 * * *"
+
+permissions:
+  contents: read
+
+# Не даём двум копиям бота работать одновременно: новый запуск отменяет старый.
+concurrency:
+  group: maratik-bot
+  cancel-in-progress: true
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Получить код
+        uses: actions/checkout@v4
+
+      - name: Установить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Установить зависимости
+        run: python -m pip install -r requirements.txt
+
+      - name: Запустить бота
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          GUILD_ID: ${{ secrets.GUILD_ID }}
+          VOICE_CHANNEL_ID: ${{ secrets.VOICE_CHANNEL_ID }}
+          TEXT_CHANNEL_ID: ${{ secrets.TEXT_CHANNEL_ID }}
+          TARGET_USER_IDS: ${{ secrets.TARGET_USER_IDS }}
+          PYTHONUNBUFFERED: "1"
+        run: python bot.py
